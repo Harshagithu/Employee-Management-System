@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Payslip</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Syne:wght@700;800&display=swap" rel="stylesheet"/> 
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"/>
+  <link th:href="@{/css/app.css}" rel="stylesheet"/>
+  <style>
+    body { background: #f1f5f9; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; font-family: 'DM Sans', sans-serif; padding: 32px 16px; }
+    .print-btn { margin-bottom: 20px; }
+    @media print { .print-btn { display: none; } body { background: white; } }
+  </style>
+</head>
+<body>
+
+  <div class="print-btn d-flex gap-2">
+    <button onclick="window.print()" class="btn btn-primary">
+      <i class="bi bi-printer-fill me-1"></i> Print Payslip
+    </button>
+    <button onclick="window.close()" class="btn btn-outline-secondary">Close</button>
+  </div>
+
+  <div class="slip-card w-100">
+
+    <!-- Header -->
+    <div class="slip-header d-flex justify-content-between align-items-center">
+      <div>
+        <h2>EMS<span style="color:#f59e0b">.</span></h2>
+        <p>Employee Management System</p>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:18px;font-weight:800;letter-spacing:-0.5px">PAYSLIP</div>
+        <div style="opacity:.7;font-size:13px" th:text="${payroll.month}"></div>
+      </div>
+    </div>
+
+    <!-- Employee Info -->
+    <div class="slip-body">
+
+      <div class="row mb-4">
+        <div class="col-6">
+          <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:#64748b;margin-bottom:4px">Employee</div>
+          <div style="font-size:17px;font-weight:700" th:text="${payroll.employee.user.name}"></div>
+          <div style="color:#64748b;font-size:13px" th:text="${payroll.employee.user.email}"></div>
+        </div>
+        <div class="col-6" style="text-align:right">
+          <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:#64748b;margin-bottom:4px">Designation</div>
+          <div style="font-size:15px;font-weight:600" th:text="${payroll.employee.designation}"></div>
+          <div style="color:#64748b;font-size:13px" th:text="${payroll.employee.department != null ? payroll.employee.department.name : 'No Department'}"></div>
+        </div>
+      </div>
+
+      <hr style="border-color:#f1f5f9;margin-bottom:20px"/>
+
+      <!-- Earnings & Deductions -->
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#64748b;margin-bottom:10px">Earnings</div>
+
+      <div class="slip-row">
+        <span class="label">Basic Salary</span>
+        <span class="value" th:text="'₹' + ${payroll.basicPay}"></span>
+      </div>
+
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#64748b;margin-top:16px;margin-bottom:10px">Deductions</div>
+
+      <div class="slip-row">
+        <span class="label">Provident Fund (PF)</span>
+        <span class="value text-danger" th:text="'−₹' + ${payroll.deductions * 0.5}"></span>
+      </div>
+      <div class="slip-row">
+        <span class="label">Income Tax (TDS)</span>
+        <span class="value text-danger" th:text="'−₹' + ${payroll.deductions * 0.5}"></span>
+      </div>
+      <div class="slip-row">
+        <span class="label">Total Deductions</span>
+        <span class="value text-danger" th:text="'−₹' + ${payroll.deductions}"></span>
+      </div>
+
+      <!-- Net Pay -->
+      <div class="slip-total mt-3">
+        <span class="label">Net Pay</span>
+        <span class="value" th:text="'₹' + ${payroll.netPay}"></span>
+      </div>
+
+      <!-- Footer -->
+      <div style="margin-top:24px;text-align:center;font-size:12px;color:#94a3b8">
+        Generated on <span th:text="${payroll.generatedOn}"></span> &nbsp;·&nbsp; EMS Payroll System &nbsp;·&nbsp; This is a computer generated payslip
+      </div>
+
+    </div>
+  </div>
+
+</body>
+</html>

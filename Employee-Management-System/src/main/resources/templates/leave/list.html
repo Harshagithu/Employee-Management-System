@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+
+<head th:replace="~{layout :: head('Leave Management')}"></head>
+
+<body>
+<div th:replace="~{layout :: sidebar('leaves')}"></div>
+
+<div class="main-content">
+  <div th:replace="~{layout :: topbar('Leave Management')}"></div>
+
+  <div class="content-area">
+
+    <!-- Flash -->
+    <div th:if="${success}" class="alert alert-success"
+         th:text="${success}" style="display:none"></div>
+    <div th:if="${error}" class="alert alert-danger"
+         th:text="${error}" style="display:none"></div>
+
+    <!-- Leave Balance Card — Employee only -->
+    <div sec:authorize="hasRole('EMPLOYEE')" class="mb-4">
+      <div class="stat-card" style="max-width:340px">
+        <div class="stat-icon green">
+          <i class="bi bi-calendar-check-fill"></i>
+        </div>
+        <div>
+          <div class="stat-label">Your Leave Balance</div>
+          <div class="stat-value">
+            <span th:text="${leaveBalance}">0</span>
+            <span style="font-size:16px;font-weight:500;color:#64748b"> days remaining</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+      <h6 class="mb-0 fw-semibold">
+        <i class="bi bi-calendar-check-fill me-2 text-primary"></i>Leave Requests
+      </h6>
+      <div class="d-flex gap-2">
+        <button class="btn btn-primary"
+                data-bs-toggle="modal"
+                data-bs-target="#applyModal"
+                sec:authorize="hasRole('EMPLOYEE')">
+          <i class="bi bi-calendar-plus-fill me-1"></i> Apply Leave
+        </button>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <ul class="nav nav-tabs mb-3" id="leaveTabs">
+      <li class="nav-item" sec:authorize="hasRole('EMPLOYEE')">
+        <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#myLeaves">
+          <i class="bi bi-person-fill me-1"></i> My Leaves
+        </button>
+      </li>
+      <li class="nav-item" sec:authorize="hasAnyRole('ADMIN','HR')">
+        <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#pendingLeaves">
+          <i class="bi bi-hourglass-split me-1"></i> Pending
+          <span class="badge bg-warning text-dark ms-1"
+                th:text="${pendingCount}">0</span>
+        </button>
+      </li>
+      <li class="nav-item" sec:authorize="hasAnyRole('ADMIN','HR')">
+        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#allLeaves">
+          <i class="bi bi-list-ul me-1"></i> All Requests
+        </button>
+      </li>
+    </ul>
+
+    <div class="tab-content">
+
+      <!-- =============================================
+           TAB 1 — MY LEAVES (Employee only)
+           ============================================= -->
+      <div class="tab-pane fade show active" id="myLeaves"
+           sec:authorize="hasRole('EMPLOYEE')">
+        <div class="card table-card">
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>From</th>
+                  <th>To</th>
+                  <th>Days</th>
+                  <th>Reason</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr th:each="l, i : ${myLeaves}">
+                  <td th:text="${i.count}"></td>
+                  <td th:text="${l.fromDate}"></td>
+                  <td th:text="${l.toDate}"></td>
+                  <td th:text="${T(java.time.temporal.ChronoUnit).DAYS.between(l.fromDate, l.toDate) + 1}"></td>
+                  <td th:text="${l.reason}"></td>
+                  <td>
+                    <span class="badge rounded-pill"
+                          th:classappend="${l.status.name() == 'PENDING'}  ? 'badge-pending'  :
+                                          (${l.status.name() == 'APPROVED'} ? 'badge-approved' :
+                                                                               'badge-rejected')"
+                          th:text="${l.status}">
+                    </span>
+                  </td>
+                  <td>
+                    <form th:if="${l.status.name() != 'REJECTED'}"
+                          th:action="@{/leaves/{id}/cancel(id=${l.id})}"
+                          method="post" style="display:inline">
+                      <button type="submit" class="btn btn-sm btn-outline-danger"
+                              onclick="return confirm('Cancel this leave request?')">
+                        <i class="bi bi-x-circle-fill me-1"></i>
+                        <span th:text="${l.status.name() == 'APPROVED'} ? 'Cancel &amp; Restore' : 'Cancel'"></span>
+                      </button>
+                    </form>
+                    <span th:if="${l.status.name() == 'REJECTED'}"
+                          class="text-muted small">—</span>
+                  </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(myLeaves)}">
+                  <td colspan="7" class="text-center text-muted py-5">
+                    <i class="bi bi-calendar-x display-6 d-block mb-2"></i>
+                    No leave requests yet. Click <strong>Apply Leave</strong> to get started.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- =============================================
+           TAB 2 — PENDING LEAVES (Admin / HR)
+           ============================================= -->
+      <div class="tab-pane fade show active" id="pendingLeaves"
+           sec:authorize="hasAnyRole('ADMIN','HR')">
+        <div class="card table-card">
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Employee</th>
+                  <th>From</th>
+                  <th>To</th>
+                  <th>Days</th>
+                  <th>Reason</th>
+                  <th>Balance Left</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr th:each="l : ${pendingLeaveList}">
+                  <td>
+                    <div class="fw-semibold" th:text="${l.employee.user.name}"></div>
+                    <small class="text-muted" th:text="${l.employee.designation}"></small>
+                  </td>
+                  <td th:text="${l.fromDate}"></td>
+                  <td th:text="${l.toDate}"></td>
+                  <td th:text="${T(java.time.temporal.ChronoUnit).DAYS.between(l.fromDate, l.toDate) + 1}"></td>
+                  <td th:text="${l.reason}"></td>
+                  <td>
+                    <span class="badge rounded-pill bg-light text-dark border"
+                          th:text="${l.employee.leaveBalance + ' days'}">
+                    </span>
+                  </td>
+                  <td>
+                    <!-- Approve -->
+                    <form th:action="@{/leaves/{id}/approve(id=${l.id})}"
+                          method="post" style="display:inline">
+                      <button type="submit" class="btn btn-sm btn-success me-1">
+                        <i class="bi bi-check-lg"></i> Approve
+                      </button>
+                    </form>
+                    <!-- Reject -->
+                    <form th:action="@{/leaves/{id}/reject(id=${l.id})}"
+                          method="post" style="display:inline">
+                      <button type="submit" class="btn btn-sm btn-danger me-1">
+                        <i class="bi bi-x-lg"></i> Reject
+                      </button>
+                    </form>
+                    <!-- Cancel -->
+                    <form th:action="@{/leaves/{id}/cancel-admin(id=${l.id})}"
+                          method="post" style="display:inline">
+                      <button type="submit" class="btn btn-sm btn-outline-secondary"
+                              onclick="return confirm('Cancel and delete this leave request?')">
+                        <i class="bi bi-trash-fill"></i>
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(pendingLeaveList)}">
+                  <td colspan="7" class="text-center text-muted py-5">
+                    <i class="bi bi-check-circle display-6 d-block mb-2 text-success"></i>
+                    No pending requests. All caught up!
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- =============================================
+           TAB 3 — ALL REQUESTS (Admin / HR)
+           ============================================= -->
+      <div class="tab-pane fade" id="allLeaves"
+           sec:authorize="hasAnyRole('ADMIN','HR')">
+
+        <!-- Search -->
+        <div class="mb-3">
+          <div class="search-wrap">
+            <i class="bi bi-search"></i>
+            <input type="text" class="form-control"
+                   placeholder="Search by name, status, reason…"
+                   data-search="allLeavesTable"
+                   style="width:280px"/>
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <div class="table-responsive">
+            <table class="table" id="allLeavesTable">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Employee</th>
+                  <th>Department</th>
+                  <th>From</th>
+                  <th>To</th>
+                  <th>Days</th>
+                  <th>Reason</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr th:each="l, i : ${allLeaves}">
+                  <td th:text="${i.count}"></td>
+                  <td>
+                    <div class="fw-semibold" th:text="${l.employee.user.name}"></div>
+                    <small class="text-muted" th:text="${l.employee.designation}"></small>
+                  </td>
+                  <td th:text="${l.employee.department != null ? l.employee.department.name : '—'}"></td>
+                  <td th:text="${l.fromDate}"></td>
+                  <td th:text="${l.toDate}"></td>
+                  <td th:text="${T(java.time.temporal.ChronoUnit).DAYS.between(l.fromDate, l.toDate) + 1}"></td>
+                  <td th:text="${l.reason}"></td>
+                  <td>
+                    <span class="badge rounded-pill"
+                          th:classappend="${l.status.name() == 'PENDING'}  ? 'badge-pending'  :
+                                          (${l.status.name() == 'APPROVED'} ? 'badge-approved' :
+                                                                               'badge-rejected')"
+                          th:text="${l.status}">
+                    </span>
+                  </td>
+                  <td>
+                    <!-- Approve button — only for PENDING -->
+                    <form th:if="${l.status.name() == 'PENDING'}"
+                          th:action="@{/leaves/{id}/approve(id=${l.id})}"
+                          method="post" style="display:inline">
+                      <button type="submit" class="btn btn-sm btn-success me-1"
+                              title="Approve">
+                        <i class="bi bi-check-lg"></i>
+                      </button>
+                    </form>
+
+                    <!-- Reject button — only for PENDING -->
+                    <form th:if="${l.status.name() == 'PENDING'}"
+                          th:action="@{/leaves/{id}/reject(id=${l.id})}"
+                          method="post" style="display:inline">
+                      <button type="submit" class="btn btn-sm btn-danger me-1"
+                              title="Reject">
+                        <i class="bi bi-x-lg"></i>
+                      </button>
+                    </form>
+
+                    <!-- Re-approve button — only for REJECTED -->
+                    <form th:if="${l.status.name() == 'REJECTED'}"
+                          th:action="@{/leaves/{id}/approve(id=${l.id})}"
+                          method="post" style="display:inline">
+                      <button type="submit" class="btn btn-sm btn-outline-success me-1"
+                              title="Re-approve this rejected leave"
+                              onclick="return confirm('Re-approve this rejected leave?')">
+                        <i class="bi bi-arrow-counterclockwise"></i> Re-approve
+                      </button>
+                    </form>
+
+                    <!-- Cancel button — for ALL statuses -->
+                    <form th:action="@{/leaves/{id}/cancel-admin(id=${l.id})}"
+                          method="post" style="display:inline">
+                      <button type="submit" class="btn btn-sm btn-outline-danger"
+                              title="Cancel and delete this leave"
+                              onclick="return confirm('Cancel and permanently delete this leave request?')">
+                        <i class="bi bi-trash-fill"></i>
+                      </button>
+                    </form>
+
+                  </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(allLeaves)}">
+                  <td colspan="9" class="text-center text-muted py-5">
+                    <i class="bi bi-inbox display-6 d-block mb-2"></i>
+                    No leave requests found.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /tab-content -->
+  </div><!-- /content-area -->
+</div><!-- /main-content -->
+
+
+<!-- APPLY LEAVE MODAL -->
+<div class="modal fade" id="applyModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form th:action="@{/leaves/apply}" method="post">
+        <div class="modal-header">
+          <h5 class="modal-title">
+            <i class="bi bi-calendar-plus-fill me-2 text-primary"></i>Apply for Leave
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+
+          <!-- Balance reminder -->
+          <div class="alert alert-info small mb-3" sec:authorize="hasRole('EMPLOYEE')">
+            <i class="bi bi-info-circle-fill me-1"></i>
+            You have <strong th:text="${leaveBalance}">0</strong> days remaining this year.
+          </div>
+
+          <div class="row g-3">
+            <div class="col-6">
+              <label class="form-label">From Date</label>
+              <input type="date" name="fromDate" class="form-control" required/>
+            </div>
+            <div class="col-6">
+              <label class="form-label">To Date</label>
+              <input type="date" name="toDate" class="form-control" required/>
+            </div>
+          </div>
+
+          <div class="mt-3">
+            <label class="form-label">Reason</label>
+            <textarea name="reason" class="form-control" rows="3"
+                      placeholder="Briefly describe your reason…" required></textarea>
+          </div>
+
+          <!-- Live days counter -->
+          <div class="mt-2 text-muted small" id="daysCounter" style="display:none">
+            <i class="bi bi-calendar2-range me-1"></i>
+            <span id="daysCount">0</span> day(s) requested
+          </div>
+
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">
+            <i class="bi bi-send-fill me-1"></i> Submit Request
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/app.js}"></script>
+<script>
+  // Live days counter
+  const fromInput = document.querySelector('input[name="fromDate"]');
+  const toInput   = document.querySelector('input[name="toDate"]');
+  const counter   = document.getElementById('daysCounter');
+  const countSpan = document.getElementById('daysCount');
+
+  function updateDays() {
+    if (fromInput && fromInput.value && toInput && toInput.value) {
+      const from = new Date(fromInput.value);
+      const to   = new Date(toInput.value);
+      if (to >= from) {
+        const diff = Math.round((to - from) / (1000 * 60 * 60 * 24)) + 1;
+        countSpan.textContent = diff;
+        counter.style.display = 'block';
+      } else {
+        counter.style.display = 'none';
+      }
+    }
+  }
+
+  // Set min date to today
+  const today = new Date().toISOString().split('T')[0];
+  if (fromInput) fromInput.setAttribute('min', today);
+  if (toInput)   toInput.setAttribute('min',   today);
+
+  if (fromInput) fromInput.addEventListener('change', () => {
+    if (toInput) toInput.setAttribute('min', fromInput.value);
+    updateDays();
+  });
+  if (toInput) toInput.addEventListener('change', updateDays);
+</script>
+
+</body>
+</html>

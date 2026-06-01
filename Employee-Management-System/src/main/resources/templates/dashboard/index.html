@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+
+<head th:replace="~{layout :: head('Dashboard')}"></head>
+
+<body>
+<div th:replace="~{layout :: sidebar('dashboard')}"></div>
+
+<div class="main-content">
+  <div th:replace="~{layout :: topbar('Dashboard')}"></div>
+
+  <div class="content-area">
+
+    <!-- hidden flash messages — converted to toasts by app.js -->
+    <div th:if="${success}" class="alert alert-success" th:text="${success}" style="display:none"></div>
+    <div th:if="${error}"   class="alert alert-danger"  th:text="${error}"   style="display:none"></div>
+
+    <!-- ── Stat Cards ── -->
+    <div class="row g-3 mb-4">
+      <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+          <div class="stat-icon blue"><i class="bi bi-people-fill"></i></div>
+          <div>
+            <div class="stat-label">Total Employees</div>
+            <div class="stat-value" th:text="${totalEmployees}">0</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+          <div class="stat-icon green"><i class="bi bi-building-fill"></i></div>
+          <div>
+            <div class="stat-label">Departments</div>
+            <div class="stat-value" th:text="${totalDepartments}">0</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+          <div class="stat-icon amber"><i class="bi bi-hourglass-split"></i></div>
+          <div>
+            <div class="stat-label">Pending Leaves</div>
+            <div class="stat-value" th:text="${pendingLeaves}">0</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+          <div class="stat-icon purple"><i class="bi bi-cash-stack"></i></div>
+          <div>
+            <div class="stat-label">Payrolls Generated</div>
+            <div class="stat-value" th:text="${totalPayrolls}">0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Charts Row ── -->
+    <div class="row g-4 mb-4">
+
+      <!-- Bar Chart: Employees per Department -->
+      <div class="col-lg-7">
+        <div class="card p-4">
+          <div class="card-header px-0 pt-0">
+            <i class="bi bi-bar-chart-fill me-2 text-primary"></i>Employees per Department
+          </div>
+          <div style="position:relative; height:260px; margin-top:16px;">
+            <canvas id="deptChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Doughnut Chart: Leave Status -->
+      <div class="col-lg-5">
+        <div class="card p-4">
+          <div class="card-header px-0 pt-0">
+            <i class="bi bi-pie-chart-fill me-2 text-warning"></i>Leave Status
+          </div>
+          <div style="position:relative; height:260px; margin-top:16px;">
+            <canvas id="leaveChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── Tables Row ── -->
+    <div class="row g-4">
+
+      <!-- Recent Employees -->
+      <div class="col-lg-7">
+        <div class="card table-card">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-person-badge-fill me-2 text-primary"></i>Recent Employees</span>
+            <a th:href="@{/employees}" class="btn btn-sm btn-outline-primary">View All</a>
+          </div>
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr><th>Name</th><th>Designation</th><th>Department</th></tr>
+              </thead>
+              <tbody>
+                <tr th:each="emp : ${recentEmployees}">
+                  <td>
+                    <div class="fw-semibold" th:text="${emp.user.name}"></div>
+                    <small class="text-muted" th:text="${emp.user.email}"></small>
+                  </td>
+                  <td th:text="${emp.designation}"></td>
+                  <td th:text="${emp.department != null ? emp.department.name : '—'}"></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(recentEmployees)}">
+                  <td colspan="3" class="text-center text-muted py-4">No employees yet</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pending Leaves -->
+      <div class="col-lg-5">
+        <div class="card table-card">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-calendar-check-fill me-2 text-warning"></i>Pending Leaves</span>
+            <a th:href="@{/leaves}" class="btn btn-sm btn-outline-warning">Manage</a>
+          </div>
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr><th>Employee</th><th>From</th><th>To</th></tr>
+              </thead>
+              <tbody>
+                <tr th:each="leave : ${pendingLeaveList}">
+                  <td th:text="${leave.employee.user.name}"></td>
+                  <td th:text="${leave.fromDate}"></td>
+                  <td th:text="${leave.toDate}"></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(pendingLeaveList)}">
+                  <td colspan="3" class="text-center text-muted py-4">No pending requests</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/app.js}"></script>
+
+<script th:inline="javascript">
+document.addEventListener('DOMContentLoaded', () => {
+
+    /* ── Bar Chart: Employees per Department ── */
+    const deptLabels = /*[[${deptLabels}]]*/ [];
+    const deptCounts = /*[[${deptCounts}]]*/ [];
+
+    const deptCtx = document.getElementById('deptChart').getContext('2d');
+    new Chart(deptCtx, {
+        type: 'bar',
+        data: {
+            labels: deptLabels,
+            datasets: [{
+                label: 'Employees',
+                data: deptCounts,
+                backgroundColor: [
+                    '#2563eb','#10b981','#f59e0b','#7c3aed',
+                    '#ef4444','#06b6d4','#ec4899','#84cc16'
+                ],
+                borderRadius: 8,
+                borderSkipped: false,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: ctx => ` ${ctx.parsed.y} employee${ctx.parsed.y !== 1 ? 's' : ''}`
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { stepSize: 1, color: '#64748b' },
+                    grid: { color: '#f1f5f9' }
+                },
+                x: {
+                    ticks: { color: '#64748b' },
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+
+    /* ── Doughnut Chart: Leave Status ── */
+    const leaveCtx = document.getElementById('leaveChart').getContext('2d');
+    const pending  = /*[[${leavePending}]]*/ 0;
+    const approved = /*[[${leaveApproved}]]*/ 0;
+    const rejected = /*[[${leaveRejected}]]*/ 0;
+
+    new Chart(leaveCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Pending', 'Approved', 'Rejected'],
+            datasets: [{
+                data: [pending, approved, rejected],
+                backgroundColor: ['#f59e0b', '#10b981', '#ef4444'],
+                borderWidth: 0,
+                hoverOffset: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '70%',
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        padding: 16,
+                        color: '#64748b',
+                        font: { size: 13 }
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: ctx => ` ${ctx.label}: ${ctx.parsed} request${ctx.parsed !== 1 ? 's' : ''}`
+                    }
+                }
+            }
+        }
+    });
+
+});
+</script>
+
+</body>
+</html>
