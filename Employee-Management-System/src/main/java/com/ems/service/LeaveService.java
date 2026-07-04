@@ -1,11 +1,20 @@
 package com.ems.service;
 
-import com.ems.entity.*;
-import com.ems.repository.*;
-import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+
+import org.springframework.stereotype.Service;
+
+import com.ems.entity.Employee;
+import com.ems.entity.LeaveRequest;
+import com.ems.entity.LeaveStatus;
+import com.ems.entity.User;
+import com.ems.repository.EmployeeRepository;
+import com.ems.repository.LeaveRequestRepository;
+import com.ems.repository.UserRepository;
+
+import jakarta.transaction.Transactional;
 
 @Service
 public class LeaveService {
@@ -68,6 +77,7 @@ public class LeaveService {
         return leaveRepository.findAll();
     }
 
+    @Transactional
     public void approve(Long id) {
         LeaveRequest leave = leaveRepository.findById(id)
             .orElseThrow(() -> new RuntimeException("Leave request not found"));
@@ -112,6 +122,7 @@ public class LeaveService {
         return emp.getLeaveBalance();
     }
     
+    @Transactional
     public void cancel(Long id, String email) {
         LeaveRequest leave = leaveRepository.findById(id)
             .orElseThrow(() -> new RuntimeException("Leave request not found."));
@@ -141,6 +152,7 @@ public class LeaveService {
         leaveRepository.delete(leave);
     }
     
+    @Transactional
     public void cancelByAdmin(Long id) {
         LeaveRequest leave = leaveRepository.findById(id)
             .orElseThrow(() -> new RuntimeException("Leave request not found."));

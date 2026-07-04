@@ -1,11 +1,23 @@
 package com.ems.service;
 
-import com.ems.entity.*;
-import com.ems.repository.*;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.util.List;
+
+import org.springframework.stereotype.Service;
+
+import com.ems.entity.Department;
+import com.ems.entity.Employee;
+import com.ems.entity.LeaveRequest;
+import com.ems.entity.Payroll;
+import com.ems.entity.User;
+import com.ems.repository.DepartmentRepository;
+import com.ems.repository.EmployeeRepository;
+import com.ems.repository.LeaveRequestRepository;
+import com.ems.repository.PayrollRepository;
+import com.ems.repository.UserRepository;
+
+import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
@@ -16,6 +28,14 @@ public class EmployeeService {
     private final DepartmentRepository departmentRepository;
     private final LeaveRequestRepository leaveRequestRepository;
     private final PayrollRepository payrollRepository;
+    
+    public List<User> getAllUsers() {
+        return userRepository.findAll();
+    }
+
+    public List<Department> getAllDepartments() {
+        return departmentRepository.findAll();
+    }
 
     public List<Employee> getAllEmployees() {
         return employeeRepository.findAll();
@@ -59,6 +79,7 @@ public class EmployeeService {
         return employeeRepository.save(emp);
     }
 
+    @Transactional
     public void delete(Long id) {
         Employee employee = getById(id);
 

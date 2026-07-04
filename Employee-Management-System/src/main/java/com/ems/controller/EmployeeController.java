@@ -1,7 +1,5 @@
 package com.ems.controller;
 
-import com.ems.repository.DepartmentRepository;
-import com.ems.repository.UserRepository;
 import com.ems.service.EmployeeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -16,15 +14,15 @@ import java.time.LocalDate;
 @RequiredArgsConstructor
 public class EmployeeController {
 
+    // REMOVED: UserRepository and DepartmentRepository injections
+    // Controller now talks ONLY to the service layer
     private final EmployeeService employeeService;
-    private final UserRepository userRepository;
-    private final DepartmentRepository departmentRepository;
 
     @GetMapping
     public String list(Model model) {
         model.addAttribute("employees",   employeeService.getAllEmployees());
-        model.addAttribute("users",       userRepository.findAll());
-        model.addAttribute("departments", departmentRepository.findAll());
+        model.addAttribute("users",       employeeService.getAllUsers());        // via service now
+        model.addAttribute("departments", employeeService.getAllDepartments());  // via service now
         return "employee/list";
     }
 

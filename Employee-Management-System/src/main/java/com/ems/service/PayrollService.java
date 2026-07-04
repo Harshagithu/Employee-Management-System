@@ -22,6 +22,10 @@ public class PayrollService {
         Employee emp = employeeRepository.findById(employeeId)
             .orElseThrow(() -> new RuntimeException("Employee not found"));
         String month = YearMonth.now().format(DateTimeFormatter.ofPattern("yyyy-MM"));
+        if (payrollRepository.existsByEmployeeIdAndMonth(employeeId, month)) {
+            throw new RuntimeException(
+                "Payroll for " + emp.getUser().getName() + " already generated for " + month + ".");
+        }
         double basic = emp.getSalary();
         double deductions = basic * DEDUCTION_RATE;
         Payroll p = Payroll.builder()
